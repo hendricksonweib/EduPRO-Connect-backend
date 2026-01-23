@@ -1,7 +1,7 @@
 from django.db import models
 
 class Discipline(models.Model):
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, db_index=True)
 
     def __str__(self):
         return self.name
@@ -45,11 +45,11 @@ class Classroom(models.Model):
         ('Integral', 'Integral'),
     ]
 
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, db_index=True)
     period = models.CharField(max_length=20, choices=PERIOD_CHOICES)
     year = models.IntegerField()
     responsible_teacher = models.ForeignKey(Teacher, on_delete=models.SET_NULL, null=True, blank=True, related_name='responsible_for')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ativa')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ativa', db_index=True)
 
     def __str__(self):
         return f"{self.name} - {self.year}"
