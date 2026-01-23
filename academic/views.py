@@ -1,5 +1,7 @@
 from rest_framework import viewsets, views, response
 from django.db.models import Avg, Count
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 from .models import Student, Teacher, Classroom, Discipline, Grade
 from .serializers import StudentSerializer, TeacherSerializer, ClassroomSerializer, DisciplineSerializer, GradeSerializer
 
@@ -8,15 +10,15 @@ class DisciplineViewSet(viewsets.ModelViewSet):
     serializer_class = DisciplineSerializer
 
 class TeacherViewSet(viewsets.ModelViewSet):
-    queryset = Teacher.objects.all()
+    queryset = Teacher.objects.prefetch_related('disciplines')
     serializer_class = TeacherSerializer
 
 class ClassroomViewSet(viewsets.ModelViewSet):
-    queryset = Classroom.objects.all()
+    queryset = Classroom.objects.select_related('responsible_teacher')
     serializer_class = ClassroomSerializer
 
 class StudentViewSet(viewsets.ModelViewSet):
-    queryset = Student.objects.all()
+    queryset = Student.objects.select_related('classroom')
     serializer_class = StudentSerializer
 
     def perform_create(self, serializer):
@@ -61,9 +63,10 @@ class StudentViewSet(viewsets.ModelViewSet):
             )
 
 class GradeViewSet(viewsets.ModelViewSet):
-    queryset = Grade.objects.all()
+    queryset = Grade.objects.select_related('student', 'discipline', 'student__classroom')
     serializer_class = GradeSerializer
 
+@method_decorator(cache_page(60 * 5), name='dispatch')
 class DashboardStatsView(views.APIView):
     def get(self, request):
         # 1. KPIs
