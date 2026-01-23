@@ -87,18 +87,24 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-if os.getenv('DATABASE_URL'):
+# Detecta o ambiente (development ou production)
+DJANGO_ENV = os.getenv('DJANGO_ENV', 'development')
+
+if DJANGO_ENV == 'production' and os.getenv('DATABASE_URL'):
+    # PRODUÇÃO: Usa PostgreSQL ou outro banco via DATABASE_URL
     DATABASES = {
         'default': dj_database_url.config(conn_max_age=600, ssl_require=False)
     }
+    print("🚀 [PRODUÇÃO] Usando banco de dados de PRODUÇÃO")
 else:
-    # Fallback to SQLite for local development without Docker
+    # DESENVOLVIMENTO: Usa SQLite separado para testes
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': BASE_DIR / 'db_dev.sqlite3',  # Banco separado para dev
         }
     }
+    print("🧪 [DESENVOLVIMENTO] Usando banco de dados de TESTES (db_dev.sqlite3)")
 
 
 # Cache (Redis)

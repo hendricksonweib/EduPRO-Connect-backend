@@ -1,9 +1,14 @@
-from rest_framework import viewsets, views, response
+from rest_framework import viewsets, views, response, status
+from rest_framework.decorators import action
 from django.db.models import Avg, Count
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
-from .models import Student, Teacher, Classroom, Discipline, Grade
-from .serializers import StudentSerializer, TeacherSerializer, ClassroomSerializer, DisciplineSerializer, GradeSerializer
+from .models import Student, Teacher, Classroom, Discipline, Grade, ClassroomSubject, LearningContent
+from .serializers import (
+    StudentSerializer, TeacherSerializer, ClassroomSerializer, 
+    DisciplineSerializer, GradeSerializer, ClassroomSubjectSerializer, 
+    LearningContentSerializer
+)
 
 class DisciplineViewSet(viewsets.ModelViewSet):
     queryset = Discipline.objects.all()
@@ -16,6 +21,14 @@ class TeacherViewSet(viewsets.ModelViewSet):
 class ClassroomViewSet(viewsets.ModelViewSet):
     queryset = Classroom.objects.select_related('responsible_teacher')
     serializer_class = ClassroomSerializer
+    
+    @action(detail=True, methods=['get'])
+    def subjects(self, request, pk=None):
+        """Retorna as matérias de uma turma específica"""
+        classroom = self.get_object()
+        classroom_subjects = ClassroomSubject.objects.filter(classroom=classroom).select_related('discipline', 'teacher')
+        serializer = ClassroomSubjectSerializer(classroom_subjects, many=True)
+        return response.Response(serializer.data)
 
 class StudentViewSet(viewsets.ModelViewSet):
     queryset = Student.objects.select_related('classroom')
@@ -65,6 +78,49 @@ class StudentViewSet(viewsets.ModelViewSet):
 class GradeViewSet(viewsets.ModelViewSet):
     queryset = Grade.objects.select_related('student', 'discipline', 'student__classroom')
     serializer_class = GradeSerializer
+
+
+class ClassroomSubjectViewSet(viewsets.ModelViewSet):
+    """ViewSet para gerenciar matérias de turmas"""
+    queryset = ClassroomSubject.objects.select_related('classroom', 'discipline', 'teacher')
+    serializer_class = ClassroomSubjectSerializer
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        classroom_id = self.request.query_params.get('classroom', None)
+        if classroom_id:
+            queryset = queryset.filter(classroom_id=classroom_id)
+        return queryset
+    
+    @action(detail=True, methods=['get'])
+    def contents(self, request, pk=None):
+        """Retorna os conteúdos de uma matéria específica"""
+        classroom_subject = self.get_object()
+        contents = LearningContent.objects.filter(
+            classroom_subject=classroom_subject,
+            is_published=True
+        )
+        serializer = LearningContentSerializer(contents, many=True, context={'request': request})
+        return response.Response(serializer.data)
+
+
+class LearningContentViewSet(viewsets.ModelViewSet):
+    """ViewSet para gerenciar conteúdos/materiais didáticos"""
+    queryset = LearningContent.objects.select_related('classroom_subject__classroom', 'classroom_subject__discipline')
+    serializer_class = LearningContentSerializer
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        classroom_subject_id = self.request.query_params.get('classroom_subject', None)
+        if classroom_subject_id:
+            queryset = queryset.filter(classroom_subject_id=classroom_subject_id)
+        return queryset
+    
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+
 
 @method_decorator(cache_page(60 * 5), name='dispatch')
 class DashboardStatsView(views.APIView):

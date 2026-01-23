@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Student, Teacher, Classroom, Discipline, Grade
+from .models import Student, Teacher, Classroom, Discipline, Grade, ClassroomSubject, LearningContent
 
 class DisciplineSerializer(serializers.ModelSerializer):
     class Meta:
@@ -69,3 +69,44 @@ class GradeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Grade
         fields = '__all__'
+
+
+class ClassroomSubjectSerializer(serializers.ModelSerializer):
+    """Serializer para matérias de uma turma"""
+    discipline_name = serializers.ReadOnlyField(source='discipline.name')
+    teacher_name = serializers.ReadOnlyField(source='teacher.name')
+    classroom_name = serializers.ReadOnlyField(source='classroom.name')
+    total_contents = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = ClassroomSubject
+        fields = '__all__'
+
+    def get_total_contents(self, obj):
+        return obj.contents.count()
+
+
+class LearningContentSerializer(serializers.ModelSerializer):
+    """Serializer para conteúdos/materiais didáticos"""
+    classroom_subject_info = serializers.SerializerMethodField()
+    file_url = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = LearningContent
+        fields = '__all__'
+    
+    def get_classroom_subject_info(self, obj):
+        return {
+            'id': obj.classroom_subject.id,
+            'discipline_name': obj.classroom_subject.discipline.name,
+            'classroom_name': obj.classroom_subject.classroom.name,
+            'teacher_name': obj.classroom_subject.teacher.name if obj.classroom_subject.teacher else None
+        }
+    
+    def get_file_url(self, obj):
+        if obj.file:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.file.url)
+        return None
+
