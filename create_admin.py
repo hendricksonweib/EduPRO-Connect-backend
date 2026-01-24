@@ -18,17 +18,18 @@ user, created = User.objects.get_or_create(
         'role': 'ADMINISTRATIVO',
         'is_staff': True,
         'is_superuser': True,
+        'is_active': True,
     }
 )
 
 user.set_password(password)
-if not created:
-    user.is_staff = True
-    user.is_superuser = True
-    user.role = 'ADMINISTRATIVO'
+user.is_staff = True
+user.is_superuser = True
+user.is_active = True
+user.role = 'ADMINISTRATIVO'
 user.save()
 
 if created:
     print(f"✅ Usuário {username} criado com sucesso.")
 else:
-    print(f"✅ Senha e permissões do usuário {username} atualizadas.")
+    print(f"✅ Senha, permissões e status do usuário {username} atualizados.")
