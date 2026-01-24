@@ -35,7 +35,7 @@ users_data = [
         'email': 'admin@edupro.com',
         'first_name': 'Admin',
         'last_name': 'Sistema',
-        'password': '123456',
+        'password': '@Aa123456',
         'role': 'ADMINISTRATIVO',
         'is_staff': True,
         'is_superuser': True
